@@ -701,3 +701,119 @@ procdump(void)
     printk("\n");
   }
 }
+
+static char *pms_state_name(enum procstate state){
+    switch(state){
+        case UNUSED: return "UNUSED";
+        case USED: return "USED";
+        case SLEEPING: return "SLEEPING";
+        case RUNNABLE: return "RUNNABLE";
+        case RUNNING: return "RUNNING";
+        case ZOMBIE: return "ZOMBIE";
+        default: return "UNKNOWN";
+    }
+}
+
+int procinfo(int pid){
+  struct proc *p;
+
+  if (pid<=0){
+    return -1;
+  }
+
+  for (int i=0;i<=NPROC-1;i++){
+    p = &proc[i];
+    acquire(&p->lock);
+    if (p->pid == pid && p->state != UNUSED){
+      printk("Process ID: %d\n", p->pid);
+      printk("Process Name: %s\n", p->name);
+      printk("Process State: %s\n", pms_state_name(p->state));
+      printk("Process Size: %lu bytes\n", p->sz);
+      release(&p->lock);
+      return 0;
+    }
+    release(&p->lock);
+  }
+  return -1;
+}
+
+int procfilter(int state){
+  struct proc *p;
+  int c=0;
+  if (state<1){
+    return -1;
+  }
+  if (state>5){
+    return -1;
+  }
+  printk("PID STATE NAME\n");
+  for (int i=0;i<=NPROC-1;i++){
+
+    p=&proc[i];
+    acquire(&p->lock);
+    if (p->state == state){
+      printk("%d %s %s\n", p->pid, pms_state_name(p->state), p->name);
+      c=c+1;
+    }
+    release(&p->lock);
+  } 
+  return c;
+}
+
+int proccount(void){
+  struct proc *p;
+  int c=0;
+  for (int i=0; i<=NPROC-1; i++){
+    p=&proc[i];
+    acquire(&p->lock);
+    if (p->state != UNUSED){
+      c=c+1;
+    }
+    release(&p->lock);
+  }
+  return c;
+}
+
+void procstat(void){
+  struct proc *p;
+  int unused=0;
+  int used=0;
+  int sleeping=0;
+  int runnable=0;
+  int running=0;
+  int zombie=0;
+  for (int i=0; i<=NPROC-1; i++){
+    p = &proc[i];
+    acquire(&p->lock);
+
+    if (p->state == USED){
+      used++;
+    }
+    else if (p->state == UNUSED){
+      unused++;
+    }
+    else if (p->state == SLEEPING){
+      sleeping++;
+    }
+    else if (p->state == RUNNABLE){
+      runnable++;
+    }
+    else if (p->state == RUNNING){
+      running++;
+    }
+    else if (p->state == ZOMBIE){
+      zombie++;
+    }
+    release(&p->lock);
+  }
+int total = used + sleeping + runnable + running + zombie;
+printk("Process Table Statistics\n");
+printk("Total Process Slots: %d\n", NPROC);
+printk("Allocated Processes: %d\n", total);
+printk("USED: %d\n", used);
+printk("SLEEPING: %d\n", sleeping);
+printk("RUNNABLE: %d\n", runnable);
+printk("RUNNING: %d\n", running);
+printk("ZOMBIE: %d\n", zombie);
+printk("UNUSED: %d\n", unused);
+}

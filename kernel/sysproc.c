@@ -110,3 +110,77 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+uint64
+sys_ps(void)
+{
+    procdump();
+    return 0;
+}
+extern uint ticks;
+extern struct spinlock tickslock;
+
+uint64
+sys_sleep(void)
+{
+    int n;
+    uint ticks0;
+
+    argint(0, &n);
+
+    if(n <= 0)
+        return 0;
+
+    acquire(&tickslock);
+    ticks0 = ticks;
+    release(&tickslock);
+
+    while(1){
+
+        if(killed(myproc()))
+            return -1;
+
+        acquire(&tickslock);
+
+        if(ticks - ticks0 >= (uint)n){
+            release(&tickslock);
+            break;
+        }
+
+        release(&tickslock);
+
+        yield();
+    }
+
+    return 0;
+}
+extern int procinfo(int);
+
+uint64 sys_psinfo(void){
+    int pid;
+
+    argint(0, &pid);
+
+    return procinfo(pid);
+}
+extern int procfilter(int);
+
+uint64 sys_psfilter(void){
+    int state;
+
+    argint(0, &state);
+
+    return procfilter(state);
+}
+extern int proccount(void);
+
+uint64 sys_pscount(void){
+    return proccount(); // no arguments no argint
+}
+
+extern void procstat(void);
+
+uint64
+sys_psstat(void){
+    procstat();
+    return 0;
+}
